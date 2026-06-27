@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="GethWraith — A powerful, real-time dashboard to view, monitor, and manage EVM-based blockchain nodes across Ethereum, Polygon, BSC, and more." />
+<title>GethWraith — Advanced EVM Node Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:#050510;
+  color:#fff;
+  line-height:1.6;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::selection{background:rgba(0,229,255,0.25);color:#fff}
+
+/* ============================================
+   CSS VARIABLES
+   ============================================ */
+:root{
+  --bg:#050510;
+  --bg-2:#0a0a18;
+  --surface:rgba(255,255,255,0.025);
+  --surface-2:rgba(255,255,255,0.04);
+  --surface-3:rgba(255,255,255,0.06);
+  --border:rgba(255,255,255,0.08);
+  --border-bright:rgba(255,255,255,0.15);
+  --text:#ffffff;
+  --text-2:rgba(255,255,255,0.65);
+  --text-3:rgba(255,255,255,0.4);
+  --cyan:#00e5ff;
+  --purple:#a855f7;
+  --pink:#ec4899;
+  --green:#10b981;
+  --yellow:#f59e0b;
+  --red:#ef4444;
+  --gradient-1:linear-gradient(135deg,#00e5ff 0%,#a855f7 50%,#ec4899 100%);
+  --gradient-2:linear-gradient(135deg,#00e5ff,#a855f7);
+  --gradient-3:linear-gradient(135deg,#a855f7,#ec4899);
+}
+
+/* ============================================
+   GLOBAL BACKGROUND EFFECTS
+   ============================================ */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    radial-gradient(at 0% 0%,rgba(0,229,255,0.10) 0px,transparent 50%),
+    radial-gradient(at 100% 0%,rgba(168,85,247,0.10) 0px,transparent 50%),
+    radial-gradient(at 50% 100%,rgba(236,72,153,0.06) 0px,transparent 50%);
+  pointer-events:none;
+  z-index:0;
+}
+.grid-bg{
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 0%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 0%,transparent 70%);
+  pointer-events:none;
+  z-index:0;
+}
+.noise{
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  opacity:0.04;
+  pointer-events:none;
+  z-index:1;
+  mix-blend-mode:overlay;
+}
+
+/* ============================================
+   LAYOUT
+   ============================================ */
+.container{
+  max-width:1280px;
+  margin:0 auto;
+  padding:0 24px;
+  position:relative;
+  z-index:2;
+}
+section{position:relative;z-index:2}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+.nav{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:100;
+  padding:18px 0;
+  transition:all 0.3s ease;
+}
+.nav.scrolled{
+  background:rgba(5,5,16,0.7);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border);
+  padding:12px 0;
+}
+.nav-inner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+}
+.logo{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:800;
+  font-size:18px;
+  letter-spacing:-0.02em;
+}
+.logo-mark{
+  width:36px;height:36px;
+  border-radius:10px;
+  background:var(--gradient-2);
+  display:grid;place-items:center;
+  position:relative;
+  box-shadow:0 0 24px rgba(0,229,255,0.4);
+  overflow:hidden;
+}
+.logo-mark::before{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.4),transparent 60%);
+}
+.logo-mark svg{position:relative;z-index:2}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{
+  padding:8px 16px;
+  font-size:14px;
+  font-weight:500;
+  color:var(--text-2);
+  border-radius:8px;
+  transition:all 0.2s;
+}
+.nav-links a:hover{color:var(--text);background:var(--surface-2)}
+.nav-cta{display:flex;align-items:center;gap:10px}
+.nav-mobile-toggle{display:none}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:11px 20px;
+  font-size:14px;
+  font-weight:600;
+  border-radius:10px;
+  transition:all 0.2s ease;
+  white-space:nowrap;
+  position:relative;
+}
+.btn-primary{background:var(--text);color:#000}
+.btn-primary:hover{background:#e6e6e6;transform:translateY(-1px);box-shadow:0 10px 30px rgba(255,255,255,0.1)}
+.btn-gradient{background:var(--gradient-1);color:#000;font-weight:700}
+.btn-gradient:hover{transform:translateY(-1px);box-shadow:0 10px 40px rgba(168,85,247,0.4)}
+.btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-3);border-color:var(--border-bright)}
+.btn-lg{padding:14px 28px;font-size:15px;border-radius:12px}
+
+/* ============================================
+   HERO
+   ============================================ */
+.hero{
+  padding:160px 0 60px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 14px 6px 8px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--text-2);
+  margin-bottom:32px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.hero-badge .tag{
+  padding:2px 8px;
+  background:var(--gradient-2);
+  border-radius:100px;
+  font-size:11px;
+  font-weight:700;
+  color:#000;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.hero-badge .dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 12px var(--green);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.5;transform:scale(1.4)}
+}
+.hero h1{
+  font-size:clamp(40px,7vw,88px);
+  line-height:0.98;
+  letter-spacing:-0.04em;
+  font-weight:800;
+  margin:0 auto 24px;
+  max-width:1000px;
+}
+.hero h1 .gradient{
+  background:var(--gradient-1);
+  background-size:200% 200%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:gradient-shift 8s ease infinite;
+  display:inline-block;
+}
+@keyframes gradient-shift{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+.hero-sub{
+  font-size:clamp(16px,1.6vw,20px);
+  color:var(--text-2);
+  max-width:680px;
+  margin:0 auto 40px;
+  line-height:1.55;
+}
+.hero-ctas{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:48px;
+}
+.hero-meta{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:28px;
+  flex-wrap:wrap;
+  font-size:13px;
+  color:var(--text-3);
+}
+.hero-meta-item{display:flex;align-items:center;gap:6px}
+.hero-meta-item svg{color:var(--cyan)}
+
+/* Hero floating cards */
+.hero-visual{
+  position:relative;
+  margin-top:80px;
+  perspective:2000px;
+}
+.hero-dashboard-frame{
+  position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.015));
+  border:1px solid var(--border-bright);
+  border-radius:20px;
+  padding:12px;
+  box-shadow:
+    0 50px 120px rgba(0,229,255,0.15),
+    0 20px 60px rgba(168,85,247,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  transform:perspective(2000px) rotateX(8deg);
+  transition:transform 0.6s ease;
+}
+.hero-dashboard-frame:hover{transform:perspective(2000px) rotateX(0deg)}
+.hero-dashboard-frame::before{
+  content:'';
+  position:absolute;
+  inset:-1px;
+  border-radius:20px;
+  padding:1px;
+  background:var(--gradient-1);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:0.5;
+  pointer-events:none;
+}
+.hero-glow-orb{
+  position:absolute;
+  border-radius:50%;
+  filter:blur(80px);
+  opacity:0.4;
+  pointer-events:none;
+  z-index:-1;
+}
+.hero-glow-orb.cyan{
+  width:400px;height:400px;
+  background:var(--cyan);
+  top:-100px;left:10%;
+}
+.hero-glow-orb.purple{
+  width:500px;height:500px;
+  background:var(--purple);
+  bottom:-150px;right:10%;
+}
+
+/* ============================================
+   LOGO STRIP
+   ============================================ */
+.logo-strip{
+  padding:80px 0 40px;
+  text-align:center;
+}
+.logo-strip-label{
+  font-size:13px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.15em;
+  font-weight:500;
+  margin-bottom:32px;
+}
+.logo-strip-grid{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:48px;
+  opacity:0.5;
+}
+.logo-strip-item{
+  font-size:18px;
+  font-weight:700;
+  color:var(--text-2);
+  letter-spacing:-0.01em;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  transition:opacity 0.3s;
+}
+.logo-strip-item:hover{opacity:0.8}
+.logo-strip-item svg{width:24px;height:24px}
+
+/* ============================================
+   SECTION HEADERS
+   ============================================ */
+.section{padding:100px 0}
+.section-header{
+  text-align:center;
+  max-width:760px;
+  margin:0 auto 64px;
+}
+.section-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--cyan);
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  margin-bottom:20px;
+}
+.section-tag .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);
+}
+.section-title{
+  font-size:clamp(32px,4.5vw,56px);
+  line-height:1.05;
+  letter-spacing:-0.03em;
+  font-weight:800;
+  margin-bottom:20px;
+}
+.section-title .gradient{
+  background:var(--gradient-2);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.section-subtitle{
+  font-size:clamp(15px,1.4vw,18px);
+  color:var(--text-2);
+  line-height:1.6;
+  max-width:600px;
+  margin:0 auto;
+}
+
+/* ============================================
+   FEATURES GRID
+   ============================================ */
+.features-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+}
+.feature-card{
+  position:relative;
+  padding:32px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  transition:all 0.4s cubic-bezier(0.16,1,0.3,1);
+  overflow:hidden;
+}
+.feature-card::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(0,229,255,0.08),transparent 50%);
+  opacity:0;
+  transition:opacity 0.4s;
+  pointer-events:none;
+}
+.feature-card:hover{
+  border-color:var(--border-bright);
+  transform:translateY(-4px);
+  background:var(--surface-2);
+}
+.feature-card:hover::before{opacity:1}
+.feature-icon{
+  width:48px;height:48px;
+  border-radius:12px;
+  background:var(--surface-3);
+  border:1px solid var(--border);
+  display:grid;place-items:center;
+  margin-bottom:20px;
+  position:relative;
+  z-index:2;
+}
+.feature-icon.cyan{color:var(--cyan);background:rgba(0,229,255,0.08);border-color:rgba(0,229,255,0.2)}
+.feature-icon.purple{color:var(--purple);background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.2)}
+.feature-icon.pink{color:var(--pink);background:rgba(236,72,153,0.08);border-color:rgba(236,72,153,0.2)}
+.feature-icon.green{color:var(--green);background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2)}
+.feature-icon.yellow{color:var(--yellow);background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)}
+.feature-icon.blue{color:#3b82f6;background:rgba(59,130,246,0.08);border-color:rgba(59,130,246,0.2)}
+.feature-title{
+  font-size:18px;
+  font-weight:700;
+  margin-bottom:8px;
+  letter-spacing:-0.01em;
+  position:relative;z-index:2;
+}
+.feature-desc{
+  font-size:14px;
+  color:var(--text-2);
+  line-height:1.6;
+  position:relative;z-index:2;
+}
+
+/* ============================================
+   DASHBOARD MOCKUP
+   ============================================ */
+.dashboard-section{
+  padding:60px 0 120px;
+  position:relative;
+}
+.dashboard-mockup{
+  background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.01));
+  border:1px solid var(--border-bright);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:
+    0 40px 100px rgba(0,229,255,0.12),
+    0 20px 50px rgba(168,85,247,0.1),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  position:relative;
+}
+.dashboard-mockup::before{
+  content:'';
+  position:absolute;
+  inset:-1px;
+  border-radius:20px;
+  padding:1px;
+  background:linear-gradient(135deg,rgba(0,229,255,0.4),rgba(168,85,247,0.4),rgba(236,72,153,0.2));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  pointer-events:none;
+}
+.dash-topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 18px;
+  background:rgba(0,0,0,0.3);
+  border-bottom:1px solid var(--border);
+}
+.dash-traffic{
+  display:flex;gap:8px;
+}
+.dash-traffic span{
+  width:12px;height:12px;border-radius:50%;
+  background:rgba(255,255,255,0.1);
+}
+.dash-traffic span:nth-child(1){background:#ef4444}
+.dash-traffic span:nth-child(2){background:#f59e0b}
+.dash-traffic span:nth-child(3){background:#10b981}
+.dash-url{
+  flex:1;
+  margin:0 24px;
+  padding:6px 14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--border);
+  border-radius:8px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--text-2);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:480px;
+}
+.dash-url svg{color:var(--green);flex-shrink:0}
+.dash-actions{display:flex;gap:8px}
+.dash-actions span{
+  width:28px;height:28px;
+  border-radius:8px;
+  background:var(--surface-2);
+  display:grid;place-items:center;
+}
+
+.dash-body{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:680px;
+}
+.dash-sidebar{
+  background:rgba(0,0,0,0.2);
+  border-right:1px solid var(--border);
+  padding:20px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.dash-sidebar-logo{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 10px;
+  margin-bottom:24px;
+  font-weight:800;
+  font-size:15px;
+}
+.dash-sidebar-logo .logo-mark{width:30px;height:30px;border-radius:8px}
+.dash-nav-section{margin-bottom:16px}
+.dash-nav-label{
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.15em;
+  color:var(--text-3);
+  padding:8px 12px;
+  margin-bottom:4px;
+}
+.dash-nav-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 12px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--text-2);
+  cursor:pointer;
+  transition:all 0.2s;
+  position:relative;
+}
+.dash-nav-item:hover{background:var(--surface-2);color:var(--text)}
+.dash-nav-item.active{
+  background:linear-gradient(90deg,rgba(0,229,255,0.12),rgba(168,85,247,0.08));
+  color:var(--text);
+  border:1px solid rgba(0,229,255,0.15);
+}
+.dash-nav-item.active::before{
+  content:'';
+  position:absolute;
+  left:-14px;
+  top:50%;
+  transform:translateY(-50%);
+  width:3px;
+  height:20px;
+  background:var(--gradient-2);
+  border-radius:0 3px 3px 0;
+}
+.dash-nav-item svg{width:16px;height:16px;flex-shrink:0}
+.dash-nav-item .badge{
+  margin-left:auto;
+  padding:2px 7px;
+  background:var(--gradient-2);
+  border-radius:100px;
+  font-size:10px;
+  font-weight:700;
+  color:#000;
+}
+
+.dash-main{padding:24px;overflow:hidden}
+.dash-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:24px;
+  flex-wrap:wrap;
+  gap:16px;
+}
+.dash-title{
+  font-size:20px;
+  font-weight:700;
+  letter-spacing:-0.01em;
+}
+.dash-title-sub{
+  font-size:12px;
+  color:var(--text-3);
+  font-weight:500;
+  margin-top:2px;
+}
+.dash-controls{display:flex;gap:8px;align-items:center}
+.dash-search{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  font-size:12px;
+  color:var(--text-3);
+  min-width:200px;
+}
+.dash-search svg{width:14px;height:14px}
+.dash-pill{
+  padding:7px 12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--text-2);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.dash-pill.live{
+  color:var(--green);
+  border-color:rgba(16,185,129,0.3);
+  background:rgba(16,185,129,0.08);
+}
+.dash-pill .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+
+/* KPI cards */
+.dash-kpis{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:20px;
+}
+.kpi{
+  padding:18px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  position:relative;
+  overflow:hidden;
+  transition:all 0.3s;
+}
+.kpi:hover{border-color:var(--border-bright);transform:translateY(-2px)}
+.kpi::after{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);
+}
+.kpi-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+}
+.kpi-label{
+  font-size:11px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  font-weight:600;
+}
+.kpi-icon{
+  width:24px;height:24px;
+  border-radius:6px;
+  background:var(--surface-3);
+  display:grid;place-items:center;
+}
+.kpi-value{
+  font-family:'JetBrains Mono',monospace;
+  font-size:24px;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  margin-bottom:6px;
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+}
+.kpi-value .unit{font-size:12px;color:var(--text-3);font-weight:500}
+.kpi-trend{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  font-weight:600;
+}
+.kpi-trend.up{color:var(--green)}
+.kpi-trend.down{color:var(--red)}
+.kpi-trend svg{width:12px;height:12px}
+.kpi-spark{margin-top:8px;height:24px}
+
+/* Main panels grid */
+.dash-grid{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:14px;
+}
+.dash-panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;
+  position:relative;
+  overflow:hidden;
+}
+.dash-panel-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+.dash-panel-title{
+  font-size:13px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.dash-panel-title .live-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 8px var(--green);
+  animation:pulse 2s ease-in-out infinite;
+}
+.dash-panel-tabs{
+  display:flex;
+  gap:4px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:2px;
+}
+.dash-panel-tab{
+  padding:4px 10px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--text-3);
+  border-radius:6px;
+  transition:all 0.2s;
+}
+.dash-panel-tab.active{
+  background:var(--surface-3);
+  color:var(--text);
+}
+
+/* Chart */
+.chart-wrap{position:relative;height:200px}
+.chart-svg{width:100%;height:100%;overflow:visible}
+.chart-grid-line{stroke:rgba(255,255,255,0.04);stroke-width:1}
+.chart-axis-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10px;
+  fill:var(--text-3);
+}
+.chart-area-fill{fill:url(#chartGradient);opacity:0.3}
+.chart-line{fill:none;stroke:var(--cyan);stroke-width:2;stroke-linecap:round}
+.chart-line-secondary{fill:none;stroke:var(--purple);stroke-width:2;stroke-linecap:round;stroke-dasharray:4 4}
+.chart-dot{
+  fill:var(--cyan);
+  stroke:#050510;
+  stroke-width:2;
+  filter:drop-shadow(0 0 6px var(--cyan));
+}
+
+/* Node list */
+.node-list{display:flex;flex-direction:column;gap:8px}
+.node-item{
+  display:grid;
+  grid-template-columns:auto 1fr auto auto auto;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  transition:all 0.2s;
+  cursor:pointer;
+}
+.node-item:hover{
+  background:var(--surface-3);
+  border-color:var(--border-bright);
+}
+.node-status{
+  width:8px;height:8px;border-radius:50%;
+  position:relative;
+}
+.node-status::after{
+  content:'';
+  position:absolute;
+  inset:-4px;
+  border-radius:50%;
+  background:inherit;
+  opacity:0.3;
+  filter:blur(4px);
+}
+.node-status.online{background:var(--green)}
+.node-status.syncing{background:var(--yellow)}
+.node-status.offline{background:var(--red)}
+.node-status.warning{background:var(--orange,#f97316)}
+.node-info{min-width:0}
+.node-name{
+  font-size:13px;
+  font-weight:600;
+  margin-bottom:2px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.node-chain{
+  font-size:11px;
+  color:var(--text-3);
+  font-family:'JetBrains Mono',monospace;
+}
+.node-chain-icon{
+  width:16px;height:16px;
+  border-radius:50%;
+  display:inline-grid;place-items:center;
+  font-size:9px;
+  font-weight:800;
+  color:#000;
+}
+.node-metric{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--text-2);
+  text-align:right;
+}
+.node-metric-label{
+  font-size:10px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  display:block;
+  margin-bottom:2px;
+}
+.node-action{
+  width:28px;height:28px;
+  border-radius:6px;
+  background:var(--surface-3);
+  display:grid;place-items:center;
+  color:var(--text-3);
+}
+
+/* Peer network visualization */
+.peer-network{
+  position:relative;
+  height:200px;
+  background:
+    radial-gradient(circle at center,rgba(0,229,255,0.05),transparent 70%),
+    var(--surface-2);
+  border-radius:10px;
+  overflow:hidden;
+}
+.peer-network svg{width:100%;height:100%}
+.peer-node{fill:var(--cyan);filter:drop-shadow(0 0 4px var(--cyan))}
+.peer-node.alt{fill:var(--purple);filter:drop-shadow(0 0 4px var(--purple))}
+.peer-node.local{fill:var(--green);filter:drop-shadow(0 0 6px var(--green))}
+.peer-line{stroke:rgba(0,229,255,0.2);stroke-width:1;fill:none}
+.peer-line.active{stroke:rgba(0,229,255,0.5);stroke-dasharray:3 3;animation:dash 3s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-30}}
+.peer-label{font-size:9px;font-family:'JetBrains Mono',monospace;fill:var(--text-3);text-anchor:middle}
+
+/* Gas tracker */
+.gas-tracker{display:flex;flex-direction:column;gap:10px}
+.gas-row{
+  display:grid;
+  grid-template-columns:1fr auto auto;
+  align-items:center;
+  gap:12px;
+  padding:10px 12px;
+  background:var(--surface-2);
+  border-radius:8px;
+}
+.gas-tier{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.gas-tier-icon{width:8px;height:8px;border-radius:2px}
+.gas-tier-icon.slow{background:#10b981}
+.gas-tier-icon.avg{background:#f59e0b}
+.gas-tier-icon.fast{background:#ef4444}
+.gas-value{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text)}
+.gas-unit{font-size:10px;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+
+/* Latest blocks */
+.blocks-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:hidden}
+.block-item{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:10px;
+  padding:8px 10px;
+  background:var(--surface-2);
+  border-radius:8px;
+  font-size:11px;
+  border-left:2px solid var(--cyan);
+  animation:slide-in 0.5s ease;
+}
+@keyframes slide-in{
+  from{opacity:0;transform:translateX(20px)}
+  to{opacity:1;transform:translateX(0)}
+}
+.block-num{
+  font-family:'JetBrains Mono',monospace;
+  font-weight:600;
+  color:var(--cyan);
+}
+.block-meta{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.block-tx{color:var(--text-3);font-size:10px}
+.block-time{font-family:'JetBrains Mono',monospace;color:var(--text-2);font-size:10px}
+
+/* ============================================
+   NETWORKS SECTION
+   ============================================ */
+.networks-section{padding:100px 0;position:relative}
+.networks-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+}
+.network-card{
+  padding:24px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  transition:all 0.3s;
+  position:relative;
+  overflow:hidden;
+}
+.network-card:hover{
+  transform:translateY(-4px);
+  border-color:var(--border-bright);
+  background:var(--surface-2);
+}
+.network-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--nc-color,var(--cyan));
+  opacity:0.6;
+}
+.network-icon{
+  width:40px;height:40px;
+  border-radius:10px;
+  display:grid;place-items:center;
+  font-weight:800;
+  color:#000;
+  font-size:14px;
+  margin-bottom:16px;
+  background:var(--nc-color,var(--cyan));
+  box-shadow:0 0 20px var(--nc-color,var(--cyan));
+  position:relative;
+}
+.network-icon::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:10px;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.4),transparent 60%);
+}
+.network-name{
+  font-size:15px;
+  font-weight:700;
+  margin-bottom:4px;
+  letter-spacing:-0.01em;
+}
+.network-chain-id{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text-3);
+  margin-bottom:14px;
+}
+.network-stats{
+  display:flex;
+  justify-content:space-between;
+  padding-top:14px;
+  border-top:1px solid var(--border);
+}
+.network-stat{text-align:left}
+.network-stat-value{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:2px;
+}
+.network-stat-label{
+  font-size:10px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+}
+
+/* ============================================
+   STATS SECTION
+   ============================================ */
+.stats-section{padding:80px 0}
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:0;
+  background:linear-gradient(135deg,rgba(0,229,255,0.04),rgba(168,85,247,0.04));
+  border:1px solid var(--border-bright);
+  border-radius:24px;
+  overflow:hidden;
+  position:relative;
+}
+.stats-grid::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 0% 0%,rgba(0,229,255,0.1),transparent 40%),
+    radial-gradient(circle at 100% 100%,rgba(168,85,247,0.1),transparent 40%);
+  pointer-events:none;
+}
+.stat{
+  padding:48px 32px;
+  text-align:center;
+  border-right:1px solid var(--border);
+  position:relative;
+  z-index:1;
+}
+.stat:last-child{border-right:none}
+.stat-value{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(36px,5vw,56px);
+  font-weight:800;
+  letter-spacing:-0.04em;
+  line-height:1;
+  margin-bottom:8px;
+  background:var(--gradient-2);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.stat-label{
+  font-size:13px;
+  color:var(--text-2);
+  font-weight:500;
+}
+
+/* ============================================
+   USE CASES
+   ============================================ */
+.usecases-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:20px;
+}
+.usecase-card{
+  position:relative;
+  padding:36px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  transition:all 0.4s;
+  overflow:hidden;
+  min-height:280px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+.usecase-card:hover{
+  border-color:var(--border-bright);
+  transform:translateY(-4px);
+  background:var(--surface-2);
+}
+.usecase-card::before{
+  content:'';
+  position:absolute;
+  top:-50%;
+  right:-20%;
+  width:300px;
+  height:300px;
+  background:radial-gradient(circle,var(--uc-color,var(--cyan)),transparent 70%);
+  opacity:0.08;
+  filter:blur(40px);
+  pointer-events:none;
+  transition:opacity 0.4s;
+}
+.usecase-card:hover::before{opacity:0.15}
+.usecase-icon{
+  width:52px;height:52px;
+  border-radius:14px;
+  background:var(--surface-3);
+  border:1px solid var(--border);
+  display:grid;place-items:center;
+  margin-bottom:20px;
+  color:var(--uc-color,var(--cyan));
+}
+.usecase-title{
+  font-size:22px;
+  font-weight:700;
+  margin-bottom:12px;
+  letter-spacing:-0.01em;
+}
+.usecase-desc{
+  font-size:14px;
+  color:var(--text-2);
+  line-height:1.6;
+  margin-bottom:24px;
+}
+.usecase-tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.usecase-tag{
+  padding:4px 10px;
+  background:var(--surface-3);
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--text-2);
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* ============================================
+   CTA SECTION
+   ============================================ */
+.cta-section{padding:80px 0 120px;position:relative}
+.cta-box{
+  position:relative;
+  padding:80px 40px;
+  text-align:center;
+  background:linear-gradient(135deg,rgba(0,229,255,0.08),rgba(168,85,247,0.08),rgba(236,72,153,0.05));
+  border:1px solid var(--border-bright);
+  border-radius:32px;
+  overflow:hidden;
+}
+.cta-box::before{
+  content:'';
+  position:absolute;
+  inset:-1px;
+  border-radius:32px;
+  padding:1px;
+  background:var(--gradient-1);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:0.4;
+  pointer-events:none;
+}
+.cta-box::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(0,229,255,0.15),transparent 40%),
+    radial-gradient(circle at 80% 80%,rgba(168,85,247,0.15),transparent 40%);
+  pointer-events:none;
+}
+.cta-orb{
+  position:absolute;
+  width:300px;height:300px;
+  border-radius:50%;
+  background:var(--cyan);
+  filter:blur(100px);
+  opacity:0.2;
+  top:-150px;left:20%;
+}
+.cta-orb-2{
+  position:absolute;
+  width:300px;height:300px;
+  border-radius:50%;
+  background:var(--pink);
+  filter:blur(100px);
+  opacity:0.15;
+  bottom:-150px;right:20%;
+}
+.cta-title{
+  font-size:clamp(36px,5vw,64px);
+  font-weight:800;
+  letter-spacing:-0.03em;
+  line-height:1.05;
+  margin-bottom:20px;
+  position:relative;
+  z-index:1;
+}
+.cta-title .gradient{
+  background:var(--gradient-1);
+  background-size:200% 200%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:gradient-shift 8s ease infinite;
+}
+.cta-sub{
+  font-size:clamp(15px,1.4vw,18px);
+  color:var(--text-2);
+  max-width:540px;
+  margin:0 auto 36px;
+  position:relative;
+  z-index:1;
+}
+.cta-buttons{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  flex-wrap:wrap;
+  position:relative;
+  z-index:1;
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+.footer{
+  padding:80px 0 40px;
+  border-top:1px solid var(--border);
+  position:relative;
+  background:rgba(0,0,0,0.3);
+}
+.footer-grid{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr 1fr;
+  gap:48px;
+  margin-bottom:48px;
+}
+.footer-brand .logo{margin-bottom:16px}
+.footer-tagline{
+  font-size:14px;
+  color:var(--text-2);
+  max-width:300px;
+  margin-bottom:20px;
+  line-height:1.6;
+}
+.footer-socials{
+  display:flex;
+  gap:8px;
+}
+.footer-socials a{
+  width:36px;height:36px;
+  border-radius:10px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  display:grid;place-items:center;
+  color:var(--text-2);
+  transition:all 0.2s;
+}
+.footer-socials a:hover{
+  background:var(--surface-3);
+  color:var(--cyan);
+  border-color:var(--border-bright);
+  transform:translateY(-2px);
+}
+.footer-col-title{
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.15em;
+  color:var(--text);
+  margin-bottom:16px;
+}
+.footer-links{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.footer-links a{
+  font-size:13px;
+  color:var(--text-2);
+  transition:color 0.2s;
+}
+.footer-links a:hover{color:var(--cyan)}
+.footer-bottom{
+  padding-top:32px;
+  border-top:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:16px;
+  font-size:12px;
+  color:var(--text-3);
+}
+.footer-bottom-right{display:flex;gap:24px;align-items:center}
+.status-indicator{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--green);
+  font-weight:600;
+}
+.status-indicator .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 8px currentColor;
+  animation:pulse 2s ease-in-out infinite;
+}
+
+/* ============================================
+   ANIMATIONS / SCROLL EFFECTS
+   ============================================ */
+.reveal{
+  opacity:0;
+  transform:translateY(30px);
+  transition:opacity 0.8s cubic-bezier(0.16,1,0.3,1),transform 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.reveal-delay-1{transition-delay:0.1s}
+.reveal-delay-2{transition-delay:0.2s}
+.reveal-delay-3{transition-delay:0.3s}
+.reveal-delay-4{transition-delay:0.4s}
+
+/* Counter animation */
+.count-up{display:inline-block}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width:1024px){
+  .features-grid{grid-template-columns:repeat(2,1fr)}
+  .networks-grid{grid-template-columns:repeat(2,1fr)}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(2){border-right:none}
+  .stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--border)}
+  .dash-body{grid-template-columns:1fr}
+  .dash-sidebar{display:none}
+  .dash-kpis{grid-template-columns:repeat(2,1fr)}
+  .dash-grid{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
+}
+@media (max-width:768px){
+  .nav-links{display:none}
+  .nav-cta .btn-ghost{display:none}
+  .features-grid,.usecases-grid,.networks-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr}
+  .stat{border-right:none;border-bottom:1px solid var(--border)}
+  .stat:last-child{border-bottom:none}
+  .hero{padding:120px 0 40px}
+  .section{padding:60px 0}
+  .hero-meta{gap:16px;font-size:12px}
+  .dash-url{display:none}
+  .dash-kpis{grid-template-columns:1fr 1fr}
+  .kpi-value{font-size:18px}
+  .footer-grid{grid-template-columns:1fr}
+  .footer-bottom{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="noise"></div>
+
+<!-- ============================================
+     NAVIGATION
+     ============================================ -->
+<nav class="nav" id="nav">
+  <div class="container nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <span>GethWraith</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#networks">Networks</a>
+      <a href="#usecases">Use Cases</a>
+      <a href="#docs">Docs</a>
+    </div>
+    <div class="nav-cta">
+      <a href="#" class="btn btn-ghost">Sign in</a>
+      <a href="https://github.com/ad-dan/gethwraith" target="_blank" class="btn btn-primary">
+        View GitHub
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================
+     HERO
+     ============================================ -->
+<section class="hero">
+  <div class="hero-glow-orb cyan"></div>
+  <div class="hero-glow-orb purple"></div>
+  <div class="container">
+    <div class="hero-badge reveal">
+      <span class="dot"></span>
+      <span class="tag">v2.0</span>
+      <span>Now with multi-chain observability</span>
+    </div>
+    <h1 class="reveal reveal-delay-1">
+      Command every <span class="gradient">EVM node</span><br/>
+      from one beautiful console
+    </h1>
+    <p class="hero-sub reveal reveal-delay-2">
+      GethWraith is a real-time dashboard to view, monitor, and manage EVM-based blockchain nodes across Ethereum, Polygon, BSC, and every major network — with deep visibility into health, sync, and performance.
+    </p>
+    <div class="hero-ctas reveal reveal-delay-3">
+      <a href="#dashboard" class="btn btn-gradient btn-lg">
+        Explore the Dashboard
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+      <a href="#" class="btn btn-ghost btn-lg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Watch Demo
+      </a>
+    </div>
+    <div class="hero-meta reveal reveal-delay-4">
+      <div class="hero-meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        SOC 2 Type II
+      </div>
+      <div class="hero-meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        End-to-end encrypted
+      </div>
+      <div class="hero-meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Sub-second latency
+      </div>
+      <div class="hero-meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        99.99% uptime SLA
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     LOGO STRIP
+     ============================================ -->
+<section class="logo-strip">
+  <div class="container">
+    <p class="logo-strip-label">Trusted by infrastructure teams at</p>
+    <div class="logo-strip-grid">
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+        Helios
+      </div>
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
+        Prism Labs
+      </div>
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+        GridStack
+      </div>
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Nexus
+      </div>
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>
+        Orbit DAO
+      </div>
+      <div class="logo-strip-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Polygon Ops
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     FEATURES
+     ============================================ -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag reveal">
+        <span class="dot"></span>
+        Capabilities
+      </div>
+      <h2 class="section-title reveal reveal-delay-1">
+        Everything you need to <span class="gradient">run nodes like a pro</span>
+      </h2>
+      <p class="section-subtitle reveal reveal-delay-2">
+        From real-time sync monitoring to historical uptime analytics, GethWraith gives you complete operational visibility across your entire EVM fleet.
+      </p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon cyan">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h3 class="feature-title">Real-time Monitoring</h3>
+        <p class="feature-desc">Continuously tracks sync progress, peer count, latency, and block height with sub-second precision across every node.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon purple">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <h3 class="feature-title">Multi-chain Support</h3>
+        <p class="feature-desc">Native support for Ethereum, Polygon, BSC, Arbitrum, Optimism, Avalanche, and every major EVM-compatible network out of the box.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon pink">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <h3 class="feature-title">Performance Analytics</h3>
+        <p class="feature-desc">Deep historical metrics, uptime tracking, and trend analysis with beautiful charts you can drill into.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3 class="feature-title">Operational Insights</h3>
+        <p class="feature-desc">Smart anomaly detection, peer health scoring, and predictive alerts that catch issues before they hit your users.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon yellow">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </div>
+        <h3 class="feature-title">Smart Alerts</h3>
+        <p class="feature-desc">Route notifications to Slack, Discord, PagerDuty, or webhooks the moment sync stalls, peers drop, or latency spikes.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        </div>
+        <h3 class="feature-title">Chain Observability</h3>
+        <p class="feature-desc">Visualize the latest blocks, gas metrics, mempool activity, and peer connections in one unified view.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     DASHBOARD MOCKUP
+     ============================================ -->
+<section class="dashboard-section" id="dashboard">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag reveal">
+        <span class="dot"></span>
+        Live Preview
+      </div>
+      <h2 class="section-title reveal reveal-delay-1">
+        A console built for <span class="gradient">clarity at scale</span>
+      </h2>
+      <p class="section-subtitle reveal reveal-delay-2">
+        Every metric that matters, every network you operate, on one screen — designed by node operators, for node operators.
+      </p>
+    </div>
+
+    <div class="dashboard-mockup reveal">
+      <!-- Browser chrome -->
+      <div class="dash-topbar">
+        <div class="dash-traffic">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="dash-url">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          app.gethwraith.io / dashboard / nodes
+        </div>
+        <div class="dash-actions">
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        </div>
+      </div>
+
+      <div class="dash-body">
+        <!-- Sidebar -->
+        <aside class="dash-sidebar">
+          <div class="dash-sidebar-logo">
+            <div class="logo-mark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            GethWraith
+          </div>
+
+          <div class="dash-nav-section">
+            <div class="dash-nav-label">Main</div>
+            <div class="dash-nav-item active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              Dashboard
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              Nodes
+              <span class="badge">24</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              Networks
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              Analytics
+            </div>
+          </div>
+
+          <div class="dash-nav-section">
+            <div class="dash-nav-label">Operations</div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Alerts
+              <span class="badge">3</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Logs
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="dash-main">
+          <div class="dash-header">
+            <div>
+              <h2 class="dash-title">Node Fleet Overview</h2>
+              <div class="dash-title-sub">Real-time insights across all connected networks</div>
+            </div>
+            <div class="dash-controls">
+              <div class="dash-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Search nodes, blocks, peers…
+              </div>
+              <div class="dash-pill live"><span class="dot"></span> Live</div>
+              <div class="dash-pill">Last 24h</div>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="dash-kpis">
+            <div class="kpi">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Nodes</span>
+                <div class="kpi-icon" style="color:var(--cyan)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value"><span class="count-up" data-target="247">247</span></div>
+              <div class="kpi-trend up">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                +12 this week
+              </div>
+              <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <polyline fill="none" stroke="var(--cyan)" stroke-width="1.5" points="0,18 10,16 20,14 30,15 40,10 50,11 60,7 70,8 80,5 90,6 100,3"/>
+              </svg>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-header">
+                <span class="kpi-label">Active & Synced</span>
+                <div class="kpi-icon" style="color:var(--green)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value"><span class="count-up" data-target="241">241</span><span class="unit">/247</span></div>
+              <div class="kpi-trend up">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                97.5% health
+              </div>
+              <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <polyline fill="none" stroke="var(--green)" stroke-width="1.5" points="0,15 10,14 20,12 30,13 40,10 50,9 60,8 70,7 80,6 90,5 100,4"/>
+              </svg>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-header">
+                <span class="kpi-label">Avg Latency</span>
+                <div class="kpi-icon" style="color:var(--purple)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value"><span class="count-up" data-target="42" data-decimal="0">42</span><span class="unit">ms</span></div>
+              <div class="kpi-trend down">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+                -8ms improved
+              </div>
+              <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <polyline fill="none" stroke="var(--purple)" stroke-width="1.5" points="0,5 10,8 20,6 30,10 40,7 50,12 60,9 70,14 80,11 90,15 100,13"/>
+              </svg>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-header">
+                <span class="kpi-label">Latest Block</span>
+                <div class="kpi-icon" style="color:var(--pink)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value"><span class="count-up" data-target="19847203">19,847,203</span></div>
+              <div class="kpi-trend up">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+                Block time 12.1s
+              </div>
+              <svg class="kpi-spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <polyline fill="none" stroke="var(--pink)" stroke-width="1.5" points="0,20 10,18 20,15 30,12 40,10 50,8 60,6 70,4 80,3 90,2 100,1"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Main grid -->
+          <div class="dash-grid">
+            <div>
+              <!-- Performance chart -->
+              <div class="dash-panel">
+                <div class="dash-panel-header">
+                  <div class="dash-panel-title">
+                    <span class="live-dot"></span>
+                    Block Time & Sync Latency
+                  </div>
+                  <div class="dash-panel-tabs">
+                    <div class="dash-panel-tab">1H</div>
+                    <div class="dash-panel-tab active">24H</div>
+                    <div class="dash-panel-tab">7D</div>
+                    <div class="dash-panel-tab">30D</div>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <svg class="chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="chartGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.4"/>
+                        <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+                      </linearGradient>
+                      <linearGradient id="chartGradient2" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.3"/>
+                        <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+                    <!-- grid -->
+                    <line class="chart-grid-line" x1="0" y1="40" x2="600" y2="40"/>
+                    <line class="chart-grid-line" x1="0" y1="80" x2="600" y2="80"/>
+                    <line class="chart-grid-line" x1="0" y1="120" x2="600" y2="120"/>
+                    <line class="chart-grid-line" x1="0" y1="160" x2="600" y2="160"/>
+                    <!-- y-axis labels -->
+                    <text class="chart-axis-label" x="0" y="38">20s</text>
+                    <text class="chart-axis-label" x="0" y="78">15s</text>
+                    <text class="chart-axis-label" x="0" y="118">10s</text>
+                    <text class="chart-axis-label" x="0" y="158">5s</text>
+                    <!-- area fill -->
+                    <path class="chart-area-fill" d="M0,80 L40,90 L80,70 L120,85 L160,60 L200,75 L240,55 L280,65 L320,50 L360,70 L400,45 L440,60 L480,40 L520,55 L560,35 L600,50 L600,200 L0,200 Z"/>
+                    <!-- secondary area -->
+                    <path fill="url(#chartGradient2)" d="M0,140 L40,135 L80,145 L120,130 L160,140 L200,125 L240,135 L280,120 L320,130 L360,115 L400,125 L440,110 L480,120 L520,105 L560,115 L600,100 L600,200 L0,200 Z" opacity="0.5"/>
+                    <!-- lines -->
+                    <path class="chart-line" d="M0,80 L40,90 L80,70 L120,85 L160,60 L200,75 L240,55 L280,65 L320,50 L360,70 L400,45 L440,60 L480,40 L520,55 L560,35 L600,50"/>
+                    <path class="chart-line-secondary" d="M0,140 L40,135 L80,145 L120,130 L160,140 L200,125 L240,135 L280,120 L320,130 L360,115 L400,125 L440,110 L480,120 L520,105 L560,115 L600,100"/>
+                    <!-- highlight dot -->
+                    <circle class="chart-dot" cx="480" cy="40" r="4"/>
+                    <circle class="chart-dot" cx="480" cy="40" r="8" fill="none" stroke="var(--cyan)" stroke-width="1" opacity="0.4"/>
+                    <!-- x-axis labels -->
+                    <text class="chart-axis-label" x="0" y="195">00:00</text>
+                    <text class="chart-axis-label" x="150" y="195">06:00</text>
+                    <text class="chart-axis-label" x="300" y="195">12:00</text>
+                    <text class="chart-axis-label" x="450" y="195">18:00</text>
+                    <text class="chart-axis-label" x="570" y="195">Now</text>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Node list -->
+              <div class="dash-panel" style="margin-top:14px">
+                <div class="dash-panel-header">
+                  <div class="dash-panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/></svg>
+                    Active Nodes
+                  </div>
+                  <div class="dash-panel-tabs">
+                    <div class="dash-panel-tab active">All</div>
+                    <div class="dash-panel-tab">Online</div>
+                    <div class="dash-panel-tab">Syncing</div>
+                    <div class="dash-panel-tab">Offline</div>
+                  </div>
+                </div>
+                <div class="node-list">
+                  <div class="node-item">
+                    <div class="node-status online"></div>
+                    <div class="node-info">
+                      <div class="node-name">
+                        <span class="node-chain-icon" style="background:#627eea">Ξ</span>
+                        eth-mainnet-node-01
+                      </div>
+                      <div class="node-chain">us-east-1 · v1.13.4 · geth</div>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Block</span>
+                      <span class="block-num">19,847,203</span>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Peers</span>
+                      <span>87</span>
+                    </div>
+                    <div class="node-action">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                  <div class="node-item">
+                    <div class="node-status online"></div>
+                    <div class="node-info">
+                      <div class="node-name">
+                        <span class="node-chain-icon" style="background:#8247e5">P</span>
+                        polygon-mainnet-rpc-02
+                      </div>
+                      <div class="node-chain">eu-west-2 · v0.9.4 · bor</div>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Block</span>
+                      <span class="block-num" style="color:var(--purple)">55,283,471</span>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Peers</span>
+                      <span>124</span>
+                    </div>
+                    <div class="node-action">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                  <div class="node-item">
+                    <div class="node-status syncing"></div>
+                    <div class="node-info">
+                      <div class="node-name">
+                        <span class="node-chain-icon" style="background:#f0b90b">B</span>
+                        bsc-validator-archive-03
+                      </div>
+                      <div class="node-chain">ap-southeast-1 · v1.3.8 · geth</div>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Block</span>
+                      <span class="block-num" style="color:var(--yellow)">38,291,847</span>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Sync</span>
+                      <span style="color:var(--yellow)">94.2%</span>
+                    </div>
+                    <div class="node-action">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                  <div class="node-item">
+                    <div class="node-status online"></div>
+                    <div class="node-info">
+                      <div class="node-name">
+                        <span class="node-chain-icon" style="background:#28a0f0">A</span>
+                        arbitrum-one-full-01
+                      </div>
+                      <div class="node-chain">us-west-2 · v2.1.1 · nitro</div>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Block</span>
+                      <span class="block-num" style="color:#28a0f0">192,847,019</span>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Peers</span>
+                      <span>63</span>
+                    </div>
+                    <div class="node-action">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                  <div class="node-item">
+                    <div class="node-status offline"></div>
+                    <div class="node-info">
+                      <div class="node-name">
+                        <span class="node-chain-icon" style="background:#ff0420">O</span>
+                        optimism-mainnet-04
+                      </div>
+                      <div class="node-chain">eu-central-1 · v1.7.4 · op-geth</div>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Block</span>
+                      <span class="block-num" style="color:var(--red)">— —</span>
+                    </div>
+                    <div class="node-metric">
+                      <span class="node-metric-label">Status</span>
+                      <span style="color:var(--red)">Down</span>
+                    </div>
+                    <div class="node-action">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right column -->
+            <div>
+              <!-- Peer network -->
+              <div class="dash-panel">
+                <div class="dash-panel-header">
+                  <div class="dash-panel-title">
+                    <span class="live-dot"></span>
+                    Peer Topology
+                  </div>
+                  <div class="dash-pill" style="font-size:10px;padding:4px 8px">87 peers</div>
+                </div>
+                <div class="peer-network">
+                  <svg viewBox="0 0 240 200" preserveAspectRatio="xMidYMid meet">
+                    <!-- connections -->
+                    <line class="peer-line active" x1="120" y1="100" x2="40" y2="40"/>
+                    <line class="peer-line active" x1="120" y1="100" x2="200" y2="50"/>
+                    <line class="peer-line" x1="120" y1="100" x2="200" y2="150"/>
+                    <line class="peer-line active" x1="120" y1="100" x2="40" y2="160"/>
+                    <line class="peer-line" x1="120" y1="100" x2="80" y2="20"/>
+                    <line class="peer-line active" x1="120" y1="100" x2="160" y2="20"/>
+                    <line class="peer-line" x1="120" y1="100" x2="160" y2="180"/>
+                    <line class="peer-line" x1="120" y1="100" x2="80" y2="180"/>
+                    <line class="peer-line active" x1="120" y1="100" x2="220" y2="100"/>
+                    <line class="peer-line" x1="120" y1="100" x2="20" y2="100"/>
+                    <line class="peer-line" x1="120" y1="100" x2="120" y2="20"/>
+                    <line class="peer-line" x1="120" y1="100" x2="120" y2="180"/>
+                    <!-- local node -->
+                    <circle class="peer-node local" cx="120" cy="100" r="10"/>
+                    <circle cx="120" cy="100" r="16" fill="none" stroke="var(--green)" stroke-width="1" opacity="0.3"/>
+                    <text class="peer-label" x="120" y="128">you</text>
+                    <!-- peer nodes -->
+                    <circle class="peer-node" cx="40" cy="40" r="4"/>
+                    <circle class="peer-node" cx="200" cy="50" r="4"/>
+                    <circle class="peer-node alt" cx="200" cy="150" r="4"/>
+                    <circle class="peer-node" cx="40" cy="160" r="4"/>
+                    <circle class="peer-node alt" cx="80" cy="20" r="4"/>
+                    <circle class="peer-node" cx="160" cy="20" r="4"/>
+                    <circle class="peer-node" cx="160" cy="180" r="4"/>
+                    <circle class="peer-node alt" cx="80" cy="180" r="4"/>
+                    <circle class="peer-node" cx="220" cy="100" r="4"/>
+                    <circle class="peer-node alt" cx="20" cy="100" r="4"/>
+                    <circle class="peer-node" cx="120" cy="20" r="4"/>
+                    <circle class="peer-node alt" cx="120" cy="180" r="4"/>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Gas tracker -->
+              <div class="dash-panel" style="margin-top:14px">
+                <div class="dash-panel-header">
+                  <div class="dash-panel-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 22h12M5 22V8l7-5 7 5v14M9 12h6M9 16h6"/></svg>
+                    Gas Tracker
+                  </div>
+                  <div class="dash-pill" style="font-size:10px;padding:4px 8px">Gwei</div>
+                </div>
+                <div class="gas-tracker">
+                  <div class="gas-row">
+                    <div class="gas-tier">
+                      <span class="gas-tier-icon slow"></span>
+                      Slow
+                    </div>
+                    <div class="gas-value" id="gas-slow">14.2</div>
+                    <div class="gas-unit">~3 min</div>
+                  </div>
+                  <div class="gas-row">
+                    <div class="gas-tier">
+                      <span class="gas-tier-icon avg"></span>
+                      Average
+                    </div>
+                    <div class="gas-value" id="gas-avg">18.7</div>
+                    <div class="gas-unit">~45s</div>
+                  </div>
+                  <div class="gas-row">
+                    <div class="gas-tier">
+                      <span class="gas-tier-icon fast"></span>
+                      Fast
+                    </div>
+                    <div class="gas-value" id="gas-fast">24.1</div>
+                    <div class="gas-unit">~15s</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Latest blocks -->
+              <div class="dash-panel" style="margin-top:14px">
+                <div class="dash-panel-header">
+                  <div class="dash-panel-title">
+                    <span class="live-dot"></span>
+                    Latest Blocks
+                  </div>
+                  <div class="dash-pill" style="font-size:10px;padding:4px 8px;color:var(--cyan);border-color:rgba(0,229,255,0.3);background:rgba(0,229,255,0.08)">ETH</div>
+                </div>
+                <div class="blocks-list" id="blocks-list">
+                  <div class="block-item">
+                    <div class="block-num">#19847203</div>
+                    <div class="block-meta">
+                      <span class="block-tx">187 transactions</span>
+                      <span class="block-time">12.1s · 2.4M gas</span>
+                    </div>
+                    <div style="font-size:10px;color:var(--green)">✓</div>
+                  </div>
+                  <div class="block-item">
+                    <div class="block-num">#19847202</div>
+                    <div class="block-meta">
+                      <span class="block-tx">204 transactions</span>
+                      <span class="block-time">11.8s · 3.1M gas</span>
+                    </div>
+                    <div style="font-size:10px;color:var(--green)">✓</div>
+                  </div>
+                  <div class="block-item">
+                    <div class="block-num">#19847201</div>
+                    <div class="block-meta">
+                      <span class="block-tx">156 transactions</span>
+                      <span class="block-time">12.4s · 1.9M gas</span>
+                    </div>
+                    <div style="font-size:10px;color:var(--green)">✓</div>
+                  </div>
+                  <div class="block-item">
+                    <div class="block-num">#19847200</div>
+                    <div class="block-meta">
+                      <span class="block-tx">298 transactions</span>
+                      <span class="block-time">13.2s · 4.2M gas</span>
+                    </div>
+                    <div style="font-size:10px;color:var(--green)">✓</div>
+                  </div>
+                  <div class="block-item">
+                    <div class="block-num">#19847199</div>
+                    <div class="block-meta">
+                      <span class="block-tx">142 transactions</span>
+                      <span class="block-time">12.0s · 1.7M gas</span>
+                    </div>
+                    <div style="font-size:10px;color:var(--green)">✓</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     NETWORKS SECTION
+     ============================================ -->
+<section class="networks-section" id="networks">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag reveal">
+        <span class="dot"></span>
+        Networks
+      </div>
+      <h2 class="section-title reveal reveal-delay-1">
+        One console. <span class="gradient">Every EVM chain.</span>
+      </h2>
+      <p class="section-subtitle reveal reveal-delay-2">
+        Native support for the networks your users actually use. Drop in any JSON-RPC endpoint and GethWraith handles the rest.
+      </p>
+    </div>
+    <div class="networks-grid">
+      <div class="network-card reveal" style="--nc-color:#627eea">
+        <div class="network-icon">Ξ</div>
+        <div class="network-name">Ethereum</div>
+        <div class="network-chain-id">chainId · 1</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">247</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">12.1s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-1" style="--nc-color:#8247e5">
+        <div class="network-icon">P</div>
+        <div class="network-name">Polygon</div>
+        <div class="network-chain-id">chainId · 137</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">89</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">2.1s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-2" style="--nc-color:#f0b90b">
+        <div class="network-icon">B</div>
+        <div class="network-name">BNB Chain</div>
+        <div class="network-chain-id">chainId · 56</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">54</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">3.0s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-3" style="--nc-color:#28a0f0">
+        <div class="network-icon">A</div>
+        <div class="network-name">Arbitrum</div>
+        <div class="network-chain-id">chainId · 42161</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">38</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">0.26s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal" style="--nc-color:#ff0420">
+        <div class="network-icon">O</div>
+        <div class="network-name">Optimism</div>
+        <div class="network-chain-id">chainId · 10</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">31</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">2.0s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-1" style="--nc-color:#e84142">
+        <div class="network-icon">A</div>
+        <div class="network-name">Avalanche</div>
+        <div class="network-chain-id">chainId · 43114</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">26</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">2.0s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-2" style="--nc-color:#7b3fe4">
+        <div class="network-icon">F</div>
+        <div class="network-name">Fantom</div>
+        <div class="network-chain-id">chainId · 250</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">18</div>
+            <div class="network-stat-label">Nodes</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">1.0s</div>
+            <div class="network-stat-label">Block</div>
+          </div>
+        </div>
+      </div>
+      <div class="network-card reveal reveal-delay-3" style="--nc-color:#1e88e5">
+        <div class="network-icon">+</div>
+        <div class="network-name">Custom RPC</div>
+        <div class="network-chain-id">any EVM endpoint</div>
+        <div class="network-stats">
+          <div class="network-stat">
+            <div class="network-stat-value">∞</div>
+            <div class="network-stat-label">Chains</div>
+          </div>
+          <div class="network-stat">
+            <div class="network-stat-value">5min</div>
+            <div class="network-stat-label">Setup</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STATS SECTION
+     ============================================ -->
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat reveal">
+        <div class="stat-value"><span class="count-up" data-target="99.99">99.99</span>%</div>
+        <div class="stat-label">Uptime SLA</div>
+      </div>
+      <div class="stat reveal reveal-delay-1">
+        <div class="stat-value"><span class="count-up" data-target="42">42</span>ms</div>
+        <div class="stat-label">Median Latency</div>
+      </div>
+      <div class="stat reveal reveal-delay-2">
+        <div class="stat-value"><span class="count-up" data-target="12">12</span>+</div>
+        <div class="stat-label">EVM Networks</div>
+      </div>
+      <div class="stat reveal reveal-delay-3">
+        <div class="stat-value"><span class="count-up" data-target="8500">8,500</span>+</div>
+        <div class="stat-label">Active Operators</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     USE CASES
+     ============================================ -->
+<section class="section" id="usecases">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag reveal">
+        <span class="dot"></span>
+        Built For
+      </div>
+      <h2 class="section-title reveal reveal-delay-1">
+        Who uses <span class="gradient">GethWraith</span>
+      </h2>
+      <p class="section-subtitle reveal reveal-delay-2">
+        From solo developers running a single validator to enterprises operating thousands of nodes across regions — GethWraith scales with you.
+      </p>
+    </div>
+    <div class="usecases-grid">
+      <div class="usecase-card reveal" style="--uc-color:var(--cyan)">
+        <div>
+          <div class="usecase-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3 class="usecase-title">Blockchain Infrastructure Teams</h3>
+          <p class="usecase-desc">Coordinate hundreds of nodes across regions with unified visibility. Replace your patchwork of Grafana boards with a single, opinionated dashboard.</p>
+        </div>
+        <div class="usecase-tags">
+          <span class="usecase-tag">multi-region</span>
+          <span class="usecase-tag">high-availability</span>
+          <span class="usecase-tag">runbooks</span>
+        </div>
+      </div>
+      <div class="usecase-card reveal reveal-delay-1" style="--uc-color:var(--purple)">
+        <div>
+          <div class="usecase-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <h3 class="usecase-title">DevOps Managing EVM Nodes</h3>
+          <p class="usecase-desc">Catch regressions before they hit production. Use historical analytics to spot trends, tune peer counts, and prove SLOs to your team.</p>
+        </div>
+        <div class="usecase-tags">
+          <span class="usecase-tag">sre</span>
+          <span class="usecase-tag">observability</span>
+          <span class="usecase-tag">incidents</span>
+        </div>
+      </div>
+      <div class="usecase-card reveal reveal-delay-2" style="--uc-color:var(--pink)">
+        <div>
+          <div class="usecase-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+          </div>
+          <h3 class="usecase-title">RPC Providers & Node Operators</h3>
+          <p class="usecase-desc">Run a profitable RPC business with health-grade observability. Surface uptime, latency, and error rates per-customer with custom alerting.</p>
+        </div>
+        <div class="usecase-tags">
+          <span class="usecase-tag">billing</span>
+          <span class="usecase-tag">whitelabel</span>
+          <span class="usecase-tag">api-keys</span>
+        </div>
+      </div>
+      <div class="usecase-card reveal reveal-delay-3" style="--uc-color:var(--green)">
+        <div>
+          <div class="usecase-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <h3 class="usecase-title">Web3 dApp Backend Monitoring</h3>
+          <p class="usecase-desc">Watch the chain health your dApp depends on. Get pinged the moment your RPC provider degrades — before your users do.</p>
+        </div>
+        <div class="usecase-tags">
+          <span class="usecase-tag">dapp</span>
+          <span class="usecase-tag">webhooks</span>
+          <span class="usecase-tag">frontend</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     CTA SECTION
+     ============================================ -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-box reveal">
+      <div class="cta-orb"></div>
+      <div class="cta-orb-2"></div>
+      <h2 class="cta-title">
+        Stop guessing.<br/>
+        <span class="gradient">Start observing.</span>
+      </h2>
+      <p class="cta-sub">
+        Spin up GethWraith in under five minutes. Connect your first node, see your fleet come alive, and never stare at a frozen sync again.
+      </p>
+      <div class="cta-buttons">
+        <a href="#" class="btn btn-gradient btn-lg">
+          Start Free Trial
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#" class="btn btn-ghost btn-lg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-4-4M12 19h8"/></svg>
+          Read the Docs
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     FOOTER
+     ============================================ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="logo">
+          <div class="logo-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <span>GethWraith</span>
+        </a>
+        <p class="footer-tagline">
+          The most beautiful way to monitor, manage, and observe your EVM node fleet. Built for operators who care about every millisecond.
+        </p>
+        <div class="footer-socials">
+          <a href="#" aria-label="Twitter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+          </a>
+          <a href="#" aria-label="GitHub">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          </a>
+          <a href="#" aria-label="Discord">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+          </a>
+          <a href="#" aria-label="Telegram">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Product</div>
+        <div class="footer-links">
+          <a href="#">Dashboard</a>
+          <a href="#">Nodes</a>
+          <a href="#">Networks</a>
+          <a href="#">Analytics</a>
+          <a href="#">Alerts</a>
+          <a href="#">Pricing</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Developers</div>
+        <div class="footer-links">
+          <a href="#">Documentation</a>
+          <a href="#">API Reference</a>
+          <a href="#">SDKs</a>
+          <a href="#">Changelog</a>
+          <a href="#">Status</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Company</div>
+        <div class="footer-links">
+          <a href="#">About</a>
+          <a href="#">Blog</a>
+          <a href="#">Careers</a>
+          <a href="#">Press</a>
+          <a href="#">Contact</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Legal</div>
+        <div class="footer-links">
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+          <a href="#">Security</a>
+          <a href="#">Cookies</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© 2026 GethWraith Labs. All rights reserved.</div>
+      <div class="footer-bottom-right">
+        <div class="status-indicator">
+          <span class="dot"></span>
+          All systems operational
+        </div>
+        <span>v2.0.4</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================
+   NAVIGATION SCROLL
+   ============================================ */
+const nav = document.getElementById('nav');
+let lastScroll = 0;
+window.addEventListener('scroll',()=>{
+  const y = window.scrollY;
+  if(y>20) nav.classList.add('scrolled');
+  else nav.classList.remove('scrolled');
+  lastScroll = y;
+},{passive:true});
+
+/* ============================================
+   REVEAL ON SCROLL
+   ============================================ */
+const revealEls = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+},{threshold:0.12,rootMargin:'0px 0px -60px 0px'});
+revealEls.forEach(el=>revealObs.observe(el));
+
+/* ============================================
+   COUNT-UP ANIMATION
+   ============================================ */
+const counters = document.querySelectorAll('.count-up');
+const formatNum = (n,decimals=0)=>{
+  if(decimals>0) return n.toFixed(decimals);
+  if(n>=1000) return n.toLocaleString('en-US');
+  return Math.round(n).toString();
+};
+const animateCount = (el)=>{
+  const target = parseFloat(el.dataset.target);
+  const decimals = parseInt(el.dataset.decimal || 0);
+  const duration = 1800;
+  const start = performance.now();
+  const tick = (now)=>{
+    const p = Math.min((now-start)/duration,1);
+    const eased = 1 - Math.pow(1-p,3);
+    const val = target * eased;
+    el.textContent = formatNum(val,decimals);
+    if(p<1) requestAnimationFrame(tick);
+    else el.textContent = formatNum(target,decimals);
+  };
+  requestAnimationFrame(tick);
+};
+const counterObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      animateCount(e.target);
+      counterObs.unobserve(e.target);
+    }
+  });
+},{threshold:0.5});
+counters.forEach(c=>counterObs.observe(c));
+
+/* ============================================
+   LIVE DATA UPDATES (simulated)
+   ============================================ */
+const randomBetween = (min,max)=>Math.random()*(max-min)+min;
+const blockList = document.getElementById('blocks-list');
+let blockNum = 19847203;
+
+const addNewBlock = ()=>{
+  blockNum++;
+  const txCount = Math.floor(randomBetween(80,320));
+  const blockTime = (randomBetween(11.5,13.5)).toFixed(1);
+  const gasUsed = (randomBetween(1.5,4.5)).toFixed(1);
+  const block = document.createElement('div');
+  block.className = 'block-item';
+  block.innerHTML = `
+    <div class="block-num">#${blockNum.toLocaleString('en-US')}</div>
+    <div class="block-meta">
+      <span class="block-tx">${txCount} transactions</span>
+      <span class="block-time">${blockTime}s · ${gasUsed}M gas</span>
+    </div>
+    <div style="font-size:10px;color:var(--green)">✓</div>
+  `;
+  blockList.insertBefore(block, blockList.firstChild);
+  while(blockList.children.length > 6) blockList.removeChild(blockList.lastChild);
+};
+
+const updateGas = ()=>{
+  const slow = (randomBetween(13,16)).toFixed(1);
+  const avg = (randomBetween(17,21)).toFixed(1);
+  const fast = (randomBetween(22,28)).toFixed(1);
+  const slowEl = document.getElementById('gas-slow');
+  const avgEl = document.getElementById('gas-avg');
+  const fastEl = document.getElementById('gas-fast');
+  if(slowEl) slowEl.textContent = slow;
+  if(avgEl) avgEl.textContent = avg;
+  if(fastEl) fastEl.textContent = fast;
+};
+
+// Update every 4-6s
+setInterval(()=>{
+  if(Math.random()>0.4) addNewBlock();
+}, 5000);
+setInterval(updateGas, 4000);
+
+/* ============================================
+   FEATURE CARD POINTER GLOW
+   ============================================ */
+document.querySelectorAll('.feature-card').forEach(card=>{
+  card.addEventListener('mousemove',(e)=>{
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx',`${e.clientX-rect.left}px`);
+    card.style.setProperty('--my',`${e.clientY-rect.top}px`);
+  });
+});
+
+/* ============================================
+   DASHBOARD TAB TOGGLES (visual feedback)
+   ============================================ */
+document.querySelectorAll('.dash-panel-tabs').forEach(group=>{
+  const tabs = group.querySelectorAll('.dash-panel-tab');
+  tabs.forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+});
+
+/* ============================================
+   SMOOTH SCROLL FOR ANCHOR LINKS
+   ============================================ */
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const id = a.getAttribute('href');
+    if(id.length<2) return;
+    const target = document.querySelector(id);
+    if(target){
+      e.preventDefault();
+      const offset = 80;
+      const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({top,behavior:'smooth'});
+    }
+  });
+});
+
+/* ============================================
+   PARALLAX GLOW ORBS
+   ============================================ */
+const orbs = document.querySelectorAll('.hero-glow-orb, .cta-orb, .cta-orb-2');
+window.addEventListener('mousemove',(e)=>{
+  const x = (e.clientX / window.innerWidth - 0.5) * 20;
+  const y = (e.clientY / window.innerHeight - 0.5) * 20;
+  orbs.forEach((orb,i)=>{
+    const depth = (i+1) * 0.4;
+    orb.style.transform = `translate(${x*depth}px, ${y*depth}px)`;
+  });
+},{passive:true});
+</script>
+
+</body>
+</html>
